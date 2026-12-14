@@ -1,0 +1,18 @@
+#!/bin/sh
+set -eu
+cd "$(git rev-parse --show-toplevel)"
+
+# Build (runs clang-tidy) and run the tests.
+cmake --build --preset debug
+ctest --preset debug
+
+# C++ formatting, staged files only.
+files=$(git diff --cached --name-only --diff-filter=ACM -- 'include/tn/*' 'src/*' 'sim/*' 'tests/*')
+if [ -n "$files" ]; then
+    # shellcheck disable=SC2086
+    uv run --project analysis clang-format --dry-run --Werror $files
+fi
+
+# Python lint and formatting.
+uv run --project analysis ruff check analysis
+uv run --project analysis ruff format --check analysis
