@@ -1,0 +1,85 @@
+# Code Design
+
+## Builds
+
+One code base, two builds, selected by CMake preset.
+
+| | debug | simulation |
+|---|---|---|
+| Purpose | correctness | real runs and timing |
+| Presets | `debug` | `simulation` (profiling on), `simulation-noprofile` (profiling off) |
+| Optimisation | `-O0 -g` | `-O3 -g -fno-omit-frame-pointer`, `-march=native` / `-mcpu=native` (arm64), `NDEBUG` |
+| Runtime checks | `TN_ASSERT`, AddressSanitizer, UndefinedBehaviorSanitizer, standard library bounds checks | none |
+| Warnings | `-Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wshadow -Wold-style-cast -Wnon-virtual-dtor -Woverloaded-virtual -Wnull-dereference -Wdouble-promotion` | `-Wall -Wextra -Wpedantic` |
+| Static analysis | clang-tidy on every file | none |
+| Tests | built | not built |
+
+Using `CMAKE_BUILD_TYPE=Debug` gives debug; any other type gives simulation. 
+
+Profiling exists only in simulation, because debug timings are distorted by sanitizers and `-O0`.
+
+## Build mode in code
+
+`include/tn/build_info.hpp` lets code ask which build it is in:
+
+```cpp
+enum class BuildMode { debug, simulation };
+inline constexpr BuildMode build_mode;
+inline constexpr bool checks_enabled;     // true in debug
+inline constexpr bool profiling_enabled;  // true in simulation with profiling on
+std::string_view build_mode_name() noexcept;
+```
+
+## Assertions
+
+`TN_ASSERT(condition, message)` (`include/tn/assert.hpp`)
+- debug: if the condition is false, prints
+  `TN_ASSERT failed: <condition> - <message> at <file>:<line>` and aborts;
+- simulation: the condition is never evaluated and leaves nothing in the binary.
+
+Note: conditions must have no side effects, so removing them cannot change results.
+
+## Profiler
+
+`TN_PROFILE_SCOPE("name")` (`include/tn/profile.hpp`) times the rest of the enclosing block. 
+With profiling off it is empty and the profiler is not compiled, leaving zero overhead.
+
+- The name must be a string literal.
+- Each scope costs about $1\,\mu$s, so do not use for operation faster than that. Single-threaded (Warning: needs to be changed when moving to multi-threading).
+- At exit the program writes `profiles/<date>_<time>/profile.csv` at the repository root. Columns: `scope,parents,count,total_s,self_s,mean_s,stddev_s`.
+- `analysis/plot_profile.py <csv>` draws some figures for profiling in `analysis/figures/profiles/<date>_<time>`.
+
+## Program
+
+`sim/main.cpp` builds the main executable `tn`, used for the simulations or debugging.
+
+### CLI options
+
+| Option | Effect |
+|---|---|
+| `--version` | prints the build mode and whether profiling is on |
+| `--profile-out <dir>` | writes the profile to `<dir>` instead of `profiles/` |
+
+## Tests
+
+doctest, on the debug build only. 
+
+`tests/test_<module>.cpp` contains one test file per module, all compiled into one executable `tn_tests`, run with `ctest --preset debug`.
+
+## Coding style
+
+### C++
+
+The rules follow the [C++ Core Guidelines](https://isocpp.github.io/CppCoreGuidelines/), C++23.
+
+Other rules are stated and enforced by: `.clang-format` and `.clang-tidy`.
+
+### Python
+
+The rules follow PEP 8, enforced by `ruff check` and `ruff format`.
+
+### CMake
+
+Lower-case commands, tabs.
+Project variables `TN_UPPER_CASE`, internal helpers `_tn_lower_case`.
+A comment above each target says what it is for.
