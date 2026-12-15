@@ -1,0 +1,43 @@
+# C++ layout. Naming and code rules are in .clang-tidy.
+Language: Cpp
+BasedOnStyle: LLVM
+Standard: Latest
+
+# Tabs for indentation, spaces for alignment.
+UseTab: AlignWithSpaces
+TabWidth: 4
+IndentWidth: 4
+ContinuationIndentWidth: 4
+AccessModifierOffset: -4
+ColumnLimit: 110
+
+# Allman braces, always present, never on one line with the statement.
+BreakBeforeBraces: Allman
+InsertBraces: true
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+AllowShortBlocksOnASingleLine: Never
+AllowShortCaseLabelsOnASingleLine: false
+AllowShortFunctionsOnASingleLine: None
+AllowShortLambdasOnASingleLine: Empty
+
+# Every namespace indented and closed by `// namespace x`.
+NamespaceIndentation: All
+FixNamespaceComments: true
+ShortNamespaceLines: 0
+
+# `T& x`, `T* p`.
+DerivePointerAlignment: false
+PointerAlignment: Left
+ReferenceAlignment: Pointer
+
+# Include groups: standard library, third party, then tn/.
+SortIncludes: CaseSensitive
+IncludeBlocks: Regroup
+IncludeCategories:
+  - Regex: '^<[a-z_0-9]+>$'
+    Priority: 1
+  - Regex: '^[<"]tn/'
+    Priority: 3
+  - Regex: '.*'
+    Priority: 2
