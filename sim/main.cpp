@@ -1,9 +1,6 @@
-//
-// Created by Mattia Ballico on 14/12/2026.
-//
-// Purpose: Collect the simulations
+// Entry point: runs the simulations.
 
-int main(int argc, char **argv)
+int main()
 {
 	return 0;
 }
