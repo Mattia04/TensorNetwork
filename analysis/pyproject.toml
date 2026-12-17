@@ -1,0 +1,18 @@
+[project]
+name = "tn-analysis"
+version = "0.1.0"
+requires-python = ">=3.15"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "clang-format>=23.1.5",
+    "clang-tidy>=23.1.7",
+    "ruff>=0.17.7",
+]
+
+[tool.ruff]
+line-length = 90
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "N", "UP", "B"]
