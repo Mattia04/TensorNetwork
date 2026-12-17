@@ -1,0 +1,55 @@
+{
+  "$comment": "Named builds: cmake --preset <name>, cmake --build --preset <name>, ctest --preset <name>.",
+  "version": 10,
+  "cmakeMinimumRequired": {
+    "major": 4,
+    "minor": 3,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "$comment": "Shared settings: each preset builds into build/<preset name>.",
+      "name": "base",
+      "hidden": true,
+      "binaryDir": "${sourceDir}/build/${presetName}"
+    },
+    {
+      "$comment": "Correctness checks: sanitizers, warnings, clang-tidy, tests.",
+      "name": "debug",
+      "displayName": "Debug",
+      "inherits": "base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
+    },
+    {
+      "$comment": "Real runs: optimised, no checks.",
+      "name": "simulation",
+      "displayName": "Simulation",
+      "inherits": "base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "debug",
+      "configurePreset": "debug"
+    },
+    {
+      "name": "simulation",
+      "configurePreset": "simulation"
+    }
+  ],
+  "testPresets": [
+    {
+      "$comment": "Tests exist only in the debug build; print a failing test's output.",
+      "name": "debug",
+      "configurePreset": "debug",
+      "output": {
+        "outputOnFailure": true
+      }
+    }
+  ]
+}
