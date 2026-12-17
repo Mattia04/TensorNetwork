@@ -4,12 +4,22 @@ A tensor network contraction engine in C++23.
 
 ## Requirements
 
-- A C++23 compiler (Apple clang or GCC), CMake ≥ 3.25, Ninja or Make.
-- A python environment, recommended: [uv](https://docs.astral.sh/uv/).
+- A C++23 compiler (Apple clang or GCC), CMake ≥ 4.3, Ninja or Make.
+- A python environment, required: [uv](https://docs.astral.sh/uv/).
+
+### First time installation
+
+Before compiling anything, you must sync the python environment since it contains the dependencies for .clang-format and .clang-tidy.
+
+In the `analysis/` folder run:
+
+```shell
+uv sync
+```
 
 ## Build and run
 
-```sh
+```shell
 cmake --preset debug && cmake --build --preset debug && ctest --preset debug
 cmake --preset simulation && cmake --build --preset simulation
 ./build/simulation/tn
@@ -35,6 +45,8 @@ Profiles go to `profiles/`. Details in [docs/design.md](docs/design.md).
 │   └── main.cpp         the program
 ├── tests/               doctest tests
 ├── analysis/            Python environment: plots, checks, style tools
+│   ├── pyproject.toml   Python version, tool dependencies, ruff rules
+│   └── uv.lock          exact versions of every dependency
 ├── docs/
 │   └── design.md        builds, components, coding style
 ├── hooks/               git hooks: pre-commit checks
