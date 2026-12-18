@@ -12,7 +12,11 @@ int main(const int argc, char** argv)
 	{
 		// span gives bounds-safe access to argv.
 		const std::span args(argv, static_cast<std::size_t>(argc));
-		for (const std::string_view arg : args.subspan(1))
+
+		// Skip argv[0] (program name); if argc == 0 there is none, so avoid undefined behavior with args-subspan(1).
+		const auto options = args.empty() ? args : args.subspan(1);
+
+		for (const std::string_view arg : options)
 		{
 			if (arg == "--help" || arg == "-h")
 			{
