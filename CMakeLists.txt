@@ -53,3 +53,22 @@ endif ()
 add_executable(tn sim/main.cpp)   # the simulation program
 
 target_include_directories(tn PRIVATE include)
+
+if (CMAKE_BUILD_TYPE STREQUAL "Debug")
+    include(FetchContent)
+    FetchContent_Declare(doctest
+            GIT_REPOSITORY https://github.com/doctest/doctest.git
+            GIT_TAG v2.5.3
+            GIT_SHALLOW TRUE    # only that version
+            SYSTEM)             # system headers: no warnings, no clang-tidy
+    FetchContent_MakeAvailable(doctest)
+
+    enable_testing()
+
+    add_executable(tn_tests tests/test_build_info.cpp)
+
+    target_include_directories(tn_tests PRIVATE include)
+    target_link_libraries(tn_tests PRIVATE doctest::doctest_with_main)
+
+    add_test(NAME tn_tests COMMAND tn_tests)
+endif ()
