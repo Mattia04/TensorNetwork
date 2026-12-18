@@ -21,10 +21,9 @@ AllowShortCaseLabelsOnASingleLine: false
 AllowShortFunctionsOnASingleLine: None
 AllowShortLambdasOnASingleLine: Empty
 
-# Every namespace indented and closed by `// namespace x`.
+# Every namespace indented.
 NamespaceIndentation: All
-FixNamespaceComments: true
-ShortNamespaceLines: 0
+FixNamespaceComments: false
 
 # `T& x`, `T* p`.
 DerivePointerAlignment: false
