@@ -66,9 +66,11 @@ With profiling off it is empty and the profiler is not compiled, leaving zero ov
 
 ## Tests
 
-doctest, on the debug build only. 
+doctest v2.5.3, on the debug build only, downloaded by CMake `FetchContent` at the first configure (needs network)
+into `build/debug/_deps/`. Its headers are system headers: no warnings, no clang-tidy.
 
-`tests/test_<module>.cpp` contains one test file per module, all compiled into one executable `tn_tests`, run with `ctest --preset debug`.
+`tests/test_<module>.cpp` contains one test file per module, all compiled into one executable `tn_tests`, run with
+`ctest --preset debug`. `main()` comes from doctest (`doctest::doctest_with_main`).
 
 ## Coding style
 
