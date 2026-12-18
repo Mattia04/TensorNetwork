@@ -23,12 +23,15 @@ Profiling exists only in simulation, because debug timings are distorted by sani
 `include/tn/build_info.hpp` lets code ask which build it is in:
 
 ```cpp
-enum class BuildMode { debug, simulation };
+enum class BuildMode : std::uint8_t { debug, simulation };
 inline constexpr BuildMode build_mode;
 inline constexpr bool checks_enabled;     // true in debug
 inline constexpr bool profiling_enabled;  // true in simulation with profiling on
-std::string_view build_mode_name() noexcept;
+constexpr std::string_view build_mode_name() noexcept;
 ```
+
+Header-only: everything is a compile-time constant. Defining both `TN_CHECKS` and `TN_PROFILE` is a
+compile error.
 
 ## Assertions
 
@@ -57,7 +60,8 @@ With profiling off it is empty and the profiler is not compiled, leaving zero ov
 
 | Option | Effect |
 |---|---|
-| `--version` | prints the build mode and whether profiling is on |
+| `-h`, `--help` | prints the options |
+| `-v`, `--version` | prints the build mode and whether profiling is on |
 | `--profile-out <dir>` | writes the profile to `<dir>` instead of `profiles/` |
 
 ## Tests
