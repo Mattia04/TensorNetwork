@@ -51,3 +51,5 @@ elseif (CMAKE_BUILD_TYPE STREQUAL "Release")
 endif ()
 
 add_executable(tn sim/main.cpp)   # the simulation program
+
+target_include_directories(tn PRIVATE include)
