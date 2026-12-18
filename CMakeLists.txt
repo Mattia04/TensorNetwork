@@ -65,7 +65,9 @@ if (CMAKE_BUILD_TYPE STREQUAL "Debug")
 
     enable_testing()
 
-    add_executable(tn_tests tests/test_build_info.cpp)
+    add_executable(tn_tests
+            tests/test_build_info.cpp
+            tests/test_assert.cpp)
 
     target_include_directories(tn_tests PRIVATE include)
     target_link_libraries(tn_tests PRIVATE doctest::doctest_with_main)
