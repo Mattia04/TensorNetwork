@@ -11,7 +11,7 @@ ContinuationIndentWidth: 4
 AccessModifierOffset: -4
 ColumnLimit: 110
 
-# Allman braces, always present, never on one line with the statement.
+# Allman braces, always present, never on one line with the statement; a one-statement lambda may stay on one line.
 BreakBeforeBraces: Allman
 InsertBraces: true
 AllowShortIfStatementsOnASingleLine: Never
@@ -19,7 +19,7 @@ AllowShortLoopsOnASingleLine: false
 AllowShortBlocksOnASingleLine: Never
 AllowShortCaseLabelsOnASingleLine: false
 AllowShortFunctionsOnASingleLine: None
-AllowShortLambdasOnASingleLine: Empty
+AllowShortLambdasOnASingleLine: All
 
 # Every namespace indented.
 NamespaceIndentation: All
