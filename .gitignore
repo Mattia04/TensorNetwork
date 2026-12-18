@@ -14,6 +14,7 @@ cmake-build-*/
 *.dylib
 *.dSYM/
 /compile_commands.json
+/.clangd
 .cache/
 
 # ---------------------------------------------------------------------------
