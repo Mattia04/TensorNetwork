@@ -36,7 +36,11 @@ namespace tn
 	inline constexpr bool profiling_enabled = false;
 #endif
 
-	/** @brief Name of the current build mode, e.g. for `--version`. */
+	/**
+	 * @brief Name of the current build mode, e.g. for `--version`.
+	 *
+	 * @return `"debug"` or `"simulation"`.
+	 */
 	[[nodiscard]] constexpr std::string_view build_mode_name() noexcept
 	{
 		// no default: -Wswitch flags a BuildMode value added without a name
