@@ -80,6 +80,10 @@ The rules follow the [C++ Core Guidelines](https://isocpp.github.io/CppCoreGuide
 
 Other rules are stated and enforced by: `.clang-format` and `.clang-tidy`.
 
+Checked in review: each file opens with a `//` comment saying what it is for; every public declaration
+has a `/** @brief ... */` comment, with one `@param` per parameter and `@return`, `@warning`, `@note`
+or `@pre` where they add information; comments inside functions explain why, not what.
+
 ### Python
 
 The rules follow PEP 8, enforced by `ruff check` and `ruff format`.
