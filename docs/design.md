@@ -16,7 +16,8 @@ One code base, two builds, selected by CMake preset.
 
 Using `CMAKE_BUILD_TYPE=Debug` gives debug; any other type gives simulation. 
 
-Profiling exists only in simulation, because debug timings are distorted by sanitizers and `-O0`.
+Profiling is the CMake option `TN_PROFILE` (default ON) and exists only in simulation, because debug
+timings are distorted by sanitizers and `-O0`: configuring debug with `TN_PROFILE=ON` fails.
 
 ## Build mode in code
 
@@ -44,12 +45,24 @@ Note: conditions must have no side effects, so removing them cannot change resul
 
 ## Profiler
 
-`TN_PROFILE_SCOPE("name")` (`include/tn/profile.hpp`) times the rest of the enclosing block. 
-With profiling off it is empty and the profiler is not compiled, leaving zero overhead.
+`TN_PROFILE_SCOPE("name")` (`include/tn/profile.hpp`) times the rest of the enclosing block.
+With profiling off the macro is empty, leaving zero overhead. The profiler itself (`src/profile.cpp`, in
+`tn_core`) is always compiled, so the debug tests cover it.
 
-- The name must be a string literal.
-- Each scope costs about $1\,\mu$s, so do not use for operation faster than that. Single-threaded (Warning: needs to be changed when moving to multi-threading).
-- At exit the program writes `profiles/<date>_<time>/profile.csv` at the repository root. Columns: `scope,parents,count,total_s,self_s,mean_s,stddev_s`.
+- The name must be a string literal without `,`, `;`, `"` or newlines.
+- Each scope costs about 45 ns (`simulation`, Apple M-series), so do not use it for shorter operations.
+- Self time is total time minus the time of directly nested scopes. A recursive run is not a separate
+  run: only the outermost one is counted, and the recursive runs' time stays with it.
+- Safe under OpenMP threads and MPI ranks; GPU timings can be added without changing the interface.
+  A scope outside parallel regions measures wall time; inside, each thread times its own runs. A scope
+  must end on the thread that started it, so none may span a suspension point of an untied OpenMP task.
+- At exit each rank writes `<folder>/profile_rank<rank>.csv`, one row per scope and thread; a run that
+  timed nothing writes nothing. `<folder>` is `profiles/<start time in UTC>` at the repository root, or
+  the one given with `--profile-out` (`tn::profile::set_folder`), created at startup so a bad path fails
+  before the run; rank 0 prints its full path. Under MPI all ranks use the same folder; `tn::profile::set_rank` sets the rank.
+- Columns: `thread,scope,parents,count,total_s,self_s,mean_s,stddev_s`; `parents` are separated by `;`,
+  `stddev_s` is the sample standard deviation. Rank 0 also prints the ten scopes with the most self time
+  to stderr.
 - `analysis/plot_profile.py <csv>` draws some figures for profiling in `analysis/figures/profiles/<date>_<time>`.
 
 ## Program
@@ -62,7 +75,7 @@ With profiling off it is empty and the profiler is not compiled, leaving zero ov
 |---|---|
 | `-h`, `--help` | prints the options |
 | `-v`, `--version` | prints the build mode and whether profiling is on |
-| `--profile-out <dir>` | writes the profile to `<dir>` instead of `profiles/` |
+| `--profile-out <dir>` | writes the profile to `<dir>` (relative to the working directory) instead of `profiles/<start time>`; ignored with profiling off |
 
 ## Tests
 

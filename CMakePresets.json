@@ -19,16 +19,26 @@
       "displayName": "Debug",
       "inherits": "base",
       "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Debug"
+        "CMAKE_BUILD_TYPE": "Debug",
+        "TN_PROFILE": "OFF"
       }
     },
     {
-      "$comment": "Real runs: optimised, no checks.",
+      "$comment": "Real runs: optimised, no checks, timers compiled in.",
       "name": "simulation",
       "displayName": "Simulation",
       "inherits": "base",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release"
+      }
+    },
+    {
+      "$comment": "Real runs without timers: the binary contains no profiling code.",
+      "name": "simulation-noprofile",
+      "displayName": "Simulation (no profiling)",
+      "inherits": "simulation",
+      "cacheVariables": {
+        "TN_PROFILE": "OFF"
       }
     }
   ],
@@ -40,6 +50,10 @@
     {
       "name": "simulation",
       "configurePreset": "simulation"
+    },
+    {
+      "name": "simulation-noprofile",
+      "configurePreset": "simulation-noprofile"
     }
   ],
   "testPresets": [
