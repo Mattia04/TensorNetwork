@@ -59,6 +59,9 @@ elseif (CMAKE_BUILD_TYPE STREQUAL "Release")
     if (TN_PROFILE)
         add_compile_definitions(TN_PROFILE)   # turns on profiling_enabled and TN_PROFILE_SCOPE
     endif ()
+
+else ()
+    message(FATAL_ERROR "CMAKE_BUILD_TYPE must be Debug or Release: configure with cmake --preset <name>.")
 endif ()
 
 

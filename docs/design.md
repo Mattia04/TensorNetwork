@@ -14,7 +14,7 @@ One code base, two builds, selected by CMake preset.
 | Static analysis | clang-tidy on every file | none |
 | Tests | built | not built |
 
-Using `CMAKE_BUILD_TYPE=Debug` gives debug; any other type gives simulation. 
+`CMAKE_BUILD_TYPE=Debug` gives debug, `Release` gives simulation; any other type fails at configure.
 
 Profiling is the CMake option `TN_PROFILE` (default ON) and exists only in simulation, because debug
 timings are distorted by sanitizers and `-O0`: configuring debug with `TN_PROFILE=ON` fails.
