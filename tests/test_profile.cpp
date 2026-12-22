@@ -141,6 +141,15 @@ TEST_CASE("a run that recurses through another scope keeps its own work")
 	CHECK(outer.self_s + between.self_s == doctest::Approx(outer.total_s));
 }
 
+TEST_CASE("scope names cannot contain CSV separators")
+{
+	CHECK(tn::profile::is_scope_name("test.name"));
+	for (const std::string_view name : {"a,b", "a;b", "a\"b", "a\nb"})
+	{
+		CHECK_FALSE(tn::profile::is_scope_name(name));
+	}
+}
+
 TEST_CASE("the standard deviation is the sample one (n - 1)")
 {
 	const auto site = tn::profile::get_site_id("test.spread");

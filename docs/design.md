@@ -49,7 +49,8 @@ Note: conditions must have no side effects, so removing them cannot change resul
 With profiling off the macro is empty, leaving zero overhead. The profiler itself (`src/profile.cpp`, in
 `tn_core`) is always compiled, so the debug tests cover it.
 
-- The name must be a string literal without `,`, `;`, `"` or newlines.
+- The name must be a string literal without `,`, `;`, `"` or newlines; anything else does not
+  compile, in any build.
 - Each scope costs about 45 ns (`simulation`, Apple M-series), so do not use it for shorter operations.
 - Self time is the time a scope spends outside directly nested scopes. A recursive run is not a separate
   run: only the outermost one is counted and gives the total time, while self time includes the recursive

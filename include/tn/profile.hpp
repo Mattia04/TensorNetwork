@@ -24,6 +24,17 @@ namespace tn::profile
 	using SiteId = std::size_t;
 
 	/**
+	 * @brief Whether `name` can be a scope name: the CSV is written without quoting.
+	 *
+	 * @param name Name to check.
+	 * @return false if it contains `,`, `;`, `"` or a newline.
+	 */
+	[[nodiscard]] constexpr bool is_scope_name(const std::string_view name) noexcept
+	{
+		return name.find_first_of(",;\"\n") == std::string_view::npos;
+	}
+
+	/**
 	 * @brief The id of `name`, assigned on first use; safe to call from multiple threads.
 	 *
 	 * @param name Scope name; TN_PROFILE_SCOPE passes a string literal.
@@ -122,6 +133,11 @@ namespace tn::profile
 #define TN_CONCAT(a, b) TN_CONCAT_IMPL(a, b)
 // NOLINTEND(cppcoreguidelines-macro-usage)
 
+// Checked in both forms of the macro, so a bad name fails in every build.
+// NOLINTNEXTLINE(cppcoreguidelines-macro-usage): `"" name` rejects anything but a literal
+#define TN_CHECK_SCOPE_NAME(name)                                                                            \
+	static_assert(::tn::profile::is_scope_name("" name), "a scope name cannot contain , ; \" or a newline")
+
 #ifdef TN_PROFILE
 // The id is looked up once per call site (static) and `"" name` rejects anything but a literal.
 // NOLINTBEGIN(cppcoreguidelines-macro-usage): needs a per-call-site static and must vanish when off
@@ -135,6 +151,7 @@ namespace tn::profile
  * At most one use per source line.
  */
 #define TN_PROFILE_SCOPE(name)                                                                               \
+	TN_CHECK_SCOPE_NAME(name);                                                                               \
 	static const ::tn::profile::SiteId TN_CONCAT(tn_profile_site_, __LINE__) =                               \
 		::tn::profile::get_site_id("" name);                                                                 \
 	const ::tn::profile::ScopeTimer TN_CONCAT(tn_profile_timer_, __LINE__)                                   \
@@ -144,5 +161,5 @@ namespace tn::profile
 // NOLINTEND(cppcoreguidelines-macro-usage)
 #else
 // NOLINTNEXTLINE(cppcoreguidelines-macro-usage): must vanish when profiling is off
-#define TN_PROFILE_SCOPE(name) static_cast<void>("" name)
+#define TN_PROFILE_SCOPE(name) TN_CHECK_SCOPE_NAME(name)
 #endif

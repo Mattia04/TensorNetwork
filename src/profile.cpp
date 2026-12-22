@@ -143,8 +143,7 @@ namespace tn::profile
 			 */
 			SiteId site_id(const std::string_view name)
 			{
-				TN_ASSERT(name.find_first_of(",;\"\n") == std::string_view::npos,
-				          "scope names must not contain CSV separators");
+				TN_ASSERT(is_scope_name(name), "scope names must not contain CSV separators");
 				const std::scoped_lock lock(mutex_);
 				const auto found = std::ranges::find(names_, name);
 				if (found != names_.end())
