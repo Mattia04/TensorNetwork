@@ -7,7 +7,7 @@ cmake --build --preset debug
 ctest --preset debug
 
 # C++ formatting, staged files only.
-files=$(git diff --cached --name-only --diff-filter=ACM -- 'include/tn/*' 'src/*' 'sim/*' 'tests/*')
+files=$(git diff --cached --name-only --diff-filter=ACMR -- 'include/tn/*' 'src/*' 'sim/*' 'tests/*')
 if [ -n "$files" ]; then
     # shellcheck disable=SC2086
     uv run --project analysis clang-format --dry-run --Werror $files
