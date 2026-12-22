@@ -259,3 +259,32 @@ TEST_CASE("set_folder reports a folder that cannot be created")
 
 	std::filesystem::remove(file);
 }
+
+TEST_CASE("set_folder rejects an empty name")
+{
+	CHECK_FALSE(tn::profile::set_folder(""));
+}
+
+TEST_CASE("set_folder rejects a folder that already has a profile")
+{
+	const auto folder = std::filesystem::temp_directory_path() / "tn_test_profile_used";
+	std::filesystem::create_directories(folder);
+	std::ofstream{folder / "profile_rank7.csv"} << "an earlier run";
+
+	CHECK_FALSE(tn::profile::set_folder(folder.string()));
+
+	std::filesystem::remove_all(folder);
+}
+
+TEST_CASE("set_folder rejects a folder that cannot be written to")
+{
+	const auto folder = std::filesystem::temp_directory_path() / "tn_test_profile_read_only";
+	std::filesystem::create_directories(folder);
+	std::filesystem::permissions(folder,
+	                             std::filesystem::perms::owner_read | std::filesystem::perms::owner_exec);
+
+	CHECK_FALSE(tn::profile::set_folder(folder.string()));
+
+	std::filesystem::permissions(folder, std::filesystem::perms::owner_all);
+	std::filesystem::remove_all(folder);
+}

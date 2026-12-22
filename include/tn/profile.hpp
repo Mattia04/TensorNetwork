@@ -77,11 +77,12 @@ namespace tn::profile
 	 * @brief Sets the folder the profile is written to, and creates it now, so a bad path fails at startup.
 	 *
 	 * @param folder Folder for `profile_rank<rank>.csv`; a relative path starts from the working directory.
-	 * @return false if the folder cannot be created; the previous folder is kept.
+	 * @return false if the folder cannot be created or written to, or already has a profile; the previous
+	 * folder is kept.
 	 *
 	 * Prints the folder's full path to stderr (rank 0 only; call set_rank first), or why it cannot be
-	 * created. Without a call the folder is `<repo>/profiles/<start time in UTC>`. Under MPI every rank must
-	 * get the same folder. Call it from the main thread before any parallel work.
+	 * used. Without a call the folder is `<repo>/profiles/<start time in UTC>_<process id>`. Under MPI every
+	 * rank must get the same folder. Call it from the main thread before any parallel work.
 	 */
 	[[nodiscard]] bool set_folder(std::string_view folder);
 

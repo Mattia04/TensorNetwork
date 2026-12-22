@@ -24,6 +24,10 @@ int main(const int argc, char** argv)
 	{
 		if (folder_next)
 		{
+			if (arg.starts_with('-'))
+			{
+				break; // an option, so the folder is missing: reported after the loop
+			}
 			profile_folder = arg;
 			folder_next = false;
 			continue;

@@ -22,6 +22,8 @@
 #include <utility>
 #include <vector>
 
+#include <unistd.h>
+
 #include "tn/assert.hpp"
 #include "tn/build_info.hpp"
 
@@ -98,7 +100,7 @@ namespace tn::profile
 		class Registry
 		{
 		public:
-			Registry() : folder_(std::filesystem::path(TN_REPO_DIR) / "profiles" / start_time())
+			Registry() : folder_(std::filesystem::path(TN_REPO_DIR) / "profiles" / run_name())
 			{
 			}
 
@@ -209,18 +211,34 @@ namespace tn::profile
 			 * @brief See tn::profile::set_folder.
 			 *
 			 * @param folder Folder for the profile file.
-			 * @return false if it cannot be created.
+			 * @return false if the profile could not be written there.
 			 */
 			bool set_folder(const std::string_view folder)
 			{
+				if (folder.empty()) // absolute("") can be the working directory
+				{
+					std::println(stderr, "profile: the folder name is empty");
+					return false;
+				}
 				// Under MPI several ranks create the same folder at once, and the ones that lose the race get
 				// an error; so the error is ignored and only the result is checked.
 				std::error_code ignored;
 				const std::filesystem::path path = std::filesystem::absolute(folder, ignored);
 				std::filesystem::create_directories(path, ignored);
-				if (path.empty() || !std::filesystem::is_directory(path, ignored))
+				if (!std::filesystem::is_directory(path, ignored))
 				{
 					std::println(stderr, "profile: cannot create the folder {}", folder);
+					return false;
+				}
+				if (::access(path.c_str(), W_OK | X_OK) != 0)
+				{
+					std::println(stderr, "profile: cannot write in the folder {}", folder);
+					return false;
+				}
+				// Files of an earlier run with more ranks would be read as part of this one.
+				if (has_profile(path))
+				{
+					std::println(stderr, "profile: the folder {} already has a profile", folder);
 					return false;
 				}
 				const std::scoped_lock lock(mutex_);
@@ -245,14 +263,32 @@ namespace tn::profile
 
 		private:
 			/**
-			 * @brief The current time as a folder name, in UTC so every machine of a run agrees.
+			 * @brief Folder name of this run: the current time in UTC, and the process id, because several
+			 * runs can start in the same second.
 			 *
-			 * @return e.g. `2026-12-20_14-05-09`.
+			 * @return e.g. `2026-12-20_14-05-09_4242`.
 			 */
-			static std::string start_time()
+			static std::string run_name()
 			{
 				const auto now = std::chrono::floor<std::chrono::seconds>(std::chrono::system_clock::now());
-				return std::format("{:%Y-%m-%d_%H-%M-%S}", now);
+				return std::format("{:%Y-%m-%d_%H-%M-%S}_{}", now, ::getpid());
+			}
+
+			/**
+			 * @brief Whether a run already wrote its profile in `folder`.
+			 *
+			 * @param folder An existing folder.
+			 * @return true if it has a `profile_rank<rank>.csv` of any rank.
+			 */
+			static bool has_profile(const std::filesystem::path& folder)
+			{
+				std::error_code ignored;
+				const auto is_profile = [](const std::filesystem::directory_entry& entry)
+				{
+					const std::string name = entry.path().filename().string();
+					return name.starts_with("profile_rank") && name.ends_with(".csv");
+				};
+				return std::ranges::any_of(std::filesystem::directory_iterator(folder, ignored), is_profile);
 			}
 
 			/** @brief Writes `<folder>/profile_rank<rank>.csv`; rank 0 also prints the top scopes. */

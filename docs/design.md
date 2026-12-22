@@ -59,9 +59,10 @@ With profiling off the macro is empty, leaving zero overhead. The profiler itsel
   A scope outside parallel regions measures wall time; inside, each thread times its own runs. A scope
   must end on the thread that started it, so none may span a suspension point of an untied OpenMP task.
 - At exit each rank writes `<folder>/profile_rank<rank>.csv`, one row per scope and thread; a run that
-  timed nothing writes nothing. `<folder>` is `profiles/<start time in UTC>` at the repository root, or
-  the one given with `--profile-out` (`tn::profile::set_folder`), created at startup so a bad path fails
-  before the run; rank 0 prints its full path. Under MPI all ranks use the same folder; `tn::profile::set_rank` sets the rank.
+  timed nothing writes nothing. `<folder>` is `profiles/<start time in UTC>_<process id>` at the repository
+  root, or the one given with `--profile-out` (`tn::profile::set_folder`), created at startup; rank 0 prints
+  its full path. A folder that cannot be written to, or already has a profile, fails before the run. Under
+  MPI all ranks use the same folder; `tn::profile::set_rank` sets the rank.
 - Columns: `thread,scope,parents,count,total_s,self_s,mean_s,stddev_s`; `parents` are separated by `;`,
   `stddev_s` is the sample standard deviation. Rank 0 also prints the ten scopes with the most self time
   to stderr.
@@ -94,7 +95,7 @@ With profiling off the macro is empty, leaving zero overhead. The profiler itsel
 |---|---|
 | `-h`, `--help` | prints the options |
 | `-v`, `--version` | prints the build mode and whether profiling is on |
-| `--profile-out <dir>` | writes the profile to `<dir>` (relative to the working directory) instead of `profiles/<start time>`; ignored with profiling off |
+| `--profile-out <dir>` | writes the profile to `<dir>` (relative to the working directory) instead of `profiles/<start time>_<process id>`; a `<dir>` starting with `-` needs `./` in front; ignored with profiling off |
 
 ## Tests
 
