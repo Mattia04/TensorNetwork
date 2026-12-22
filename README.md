@@ -59,6 +59,8 @@ Details in [docs/design.md](docs/design.md).
 ├── hooks/               git hooks: pre-commit checks
 ├── CMakeLists.txt       build definition
 ├── CMakePresets.json    presets
+├── LICENSE              terms of use
+├── .gitignore           files kept out of the repository
 ├── .clang-format        C++ style enforcement
 └── .clang-tidy          C++ style enforcement
 ```
