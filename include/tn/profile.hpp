@@ -36,12 +36,12 @@ namespace tn::profile
 	/** @brief Totals of one scope on one thread, as written to one CSV row. */
 	struct Row
 	{
-		std::size_t thread = 0;                // numbered by the profiler in order of first use, main is 0
+		std::size_t thread = 0;                // numbered by the profiler in order of first use
 		std::string_view scope;                // the literal given to TN_PROFILE_SCOPE
 		std::vector<std::string_view> parents; // scopes directly above this one, first seen first order
 		std::int64_t count = 0; // number of timed runs (outermost only, so recursion counts only once)
 		double total_s = 0.0;   // summed time of the timed runs
-		double self_s = 0.0;    // total time minus the time of nested scopes
+		double self_s = 0.0;    // time outside nested scopes, recursive runs included
 		double mean_s = 0.0;    // mean time of a timed run
 		double stddev_s = 0.0;  // standard deviation of the run times (Welford method)
 	};

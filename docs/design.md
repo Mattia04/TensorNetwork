@@ -51,8 +51,9 @@ With profiling off the macro is empty, leaving zero overhead. The profiler itsel
 
 - The name must be a string literal without `,`, `;`, `"` or newlines.
 - Each scope costs about 45 ns (`simulation`, Apple M-series), so do not use it for shorter operations.
-- Self time is total time minus the time of directly nested scopes. A recursive run is not a separate
-  run: only the outermost one is counted, and the recursive runs' time stays with it.
+- Self time is the time a scope spends outside directly nested scopes. A recursive run is not a separate
+  run: only the outermost one is counted and gives the total time, while self time includes the recursive
+  runs' own work, also when they were called through another scope.
 - Safe under OpenMP threads and MPI ranks; GPU timings can be added without changing the interface.
   A scope outside parallel regions measures wall time; inside, each thread times its own runs. A scope
   must end on the thread that started it, so none may span a suspension point of an untied OpenMP task.

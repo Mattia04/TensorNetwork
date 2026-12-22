@@ -122,6 +122,25 @@ TEST_CASE("a recursive scope is timed once, by its outermost run")
 	CHECK(row.parents.empty());
 }
 
+TEST_CASE("a run that recurses through another scope keeps its own work")
+{
+	const auto outer_site = tn::profile::get_site_id("test.mutual.outer");
+	const auto between_site = tn::profile::get_site_id("test.mutual.between");
+	{
+		const tn::profile::ScopeTimer outer{outer_site};
+		const tn::profile::ScopeTimer between{between_site};
+		const tn::profile::ScopeTimer again{outer_site};
+		std::this_thread::sleep_for(work);
+	}
+
+	const auto outer = only_row("test.mutual.outer");
+	const auto between = only_row("test.mutual.between");
+	CHECK(outer.count == 1);
+	CHECK(outer.self_s >= 0.005);
+	CHECK(between.self_s < outer.self_s / 10.0);
+	CHECK(outer.self_s + between.self_s == doctest::Approx(outer.total_s));
+}
+
 TEST_CASE("the standard deviation is the sample one (n - 1)")
 {
 	const auto site = tn::profile::get_site_id("test.spread");

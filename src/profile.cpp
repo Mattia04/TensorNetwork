@@ -46,16 +46,14 @@ namespace tn::profile
 			std::vector<SiteId> parents; // first seen first, no repeats
 
 			/**
-			 * @brief Adds one timed run.
+			 * @brief Adds one timed run; self time is added separately, because recursive runs have it too.
 			 *
 			 * @param run_s Time of the run.
-			 * @param self_run_s Time of the run outside directly nested scopes.
 			 */
-			void add(const double run_s, const double self_run_s)
+			void add(const double run_s)
 			{
 				++count;
 				total_s += run_s;
-				self_s += self_run_s;
 				// Welford's update: no large sums are subtracted, so short runs keep their precision.
 				const double delta = run_s - mean_s;
 				mean_s += delta / static_cast<double>(count);
@@ -374,25 +372,21 @@ namespace tn::profile
 		--stats.depth;
 		data.current = parent_;
 
-		if (!outermost_)
-		{
-			// A recursive run is not a separate run: its own time stays with the enclosing run, only the
-			// time of its nested scopes is passed up as nested.
-			if (parent_ != nullptr)
-			{
-				parent_->nested_ += nested_;
-			}
-			return;
-		}
-
-		stats.add(elapsed.count(), (elapsed - nested_).count());
+		// Also for a recursive run: its own work belongs to its scope, not to the scope that called it.
+		stats.self_s += (elapsed - nested_).count();
 		if (parent_ != nullptr)
 		{
 			parent_->nested_ += elapsed;
-			if (std::ranges::find(stats.parents, parent_->site_) == stats.parents.end())
-			{
-				stats.parents.push_back(parent_->site_);
-			}
+		}
+		if (!outermost_)
+		{
+			return; // not a separate run: the outermost run's total already contains it
+		}
+
+		stats.add(elapsed.count());
+		if (parent_ != nullptr && std::ranges::find(stats.parents, parent_->site_) == stats.parents.end())
+		{
+			stats.parents.push_back(parent_->site_);
 		}
 	}
 }
