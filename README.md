@@ -33,7 +33,7 @@ cmake --preset simulation && cmake --build --preset simulation
 
 Builds go to `build/<preset>/`.
 
-Profiles go to `profiles/`. To draw the newest one in `analysis/figures/profiles/`:
+Profiles go to `profiles/`. To draw the newest one, in its own `figures/` folder:
 
 ```shell
 uv run --project analysis python analysis/plot_profile.py

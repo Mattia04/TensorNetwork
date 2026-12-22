@@ -70,7 +70,7 @@ With profiling off the macro is empty, leaving zero overhead. The profiler itsel
 ### Figures
 
 `analysis/plot_profile.py [folder]` reads every rank's CSV in the folder of one run (default: the newest in
-`profiles/`) and writes these SVGs to `analysis/figures/profiles/<folder name>/`:
+`profiles/`) and writes these SVGs to `<folder>/figures/`:
 
 | File | Shows, per scope |
 |---|---|

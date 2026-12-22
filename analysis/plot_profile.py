@@ -12,7 +12,6 @@ from pypalettes import load_palette
 
 REPO = Path(__file__).resolve().parent.parent
 PROFILES = REPO / "profiles"
-FIGURES = REPO / "analysis" / "figures" / "profiles"
 
 DARK, TEAL, LIGHT_TEAL, STONE, SAND, COPPER = load_palette("X33")
 STYLE = {
@@ -36,8 +35,10 @@ STYLE = {
     "ytick.labelsize": 10,
 }
 
-# Sizes in inches: 7.2 is the full text width of a journal page (183 mm).
+# Sizes in inches: 7.2 is the full text width of a journal page (183 mm). Long scope names
+# widen the figure, so the plot keeps at least MIN_PLOT.
 WIDTH = 7.2
+MIN_PLOT = 2.0
 ROW = 0.31
 COLUMN = 0.84
 TOP = 1.05
@@ -48,11 +49,11 @@ SHORT_RUN_S = 4.5e-6  # below this, the timer's own ~45 ns are more than 1% of a
 
 
 def newest_run() -> Path:
-    """The last folder in profiles/: names are start times, so they sort by time."""
-    runs = [folder for folder in PROFILES.glob("*") if folder.is_dir()]
-    if not runs:
+    """The folder in profiles/ whose CSV was written last."""
+    files = list(PROFILES.glob("*/profile_rank*.csv"))
+    if not files:
         raise SystemExit(f"no profiles in {PROFILES}")
-    return max(runs, key=lambda folder: folder.name)
+    return max(files, key=lambda file: file.stat().st_mtime).parent
 
 
 def read_run(folder: Path) -> pd.DataFrame:
@@ -60,23 +61,34 @@ def read_run(folder: Path) -> pd.DataFrame:
     files = sorted(folder.glob("profile_rank*.csv"))
     if not files:
         raise SystemExit(f"no profile_rank*.csv in {folder}")
-    return pd.concat(
-        [
-            pd.read_csv(file, dtype={"parents": str}).assign(
-                rank=file.stem.removeprefix("profile_rank")
-            )
-            for file in files
-        ],
-        ignore_index=True,
-    )
+    # Only an empty `parents` is a missing value: scopes can be called `null` or `1`.
+    tables = [
+        pd.read_csv(
+            file,
+            dtype={"scope": str, "parents": str},
+            keep_default_na=False,
+            na_values={"parents": [""]},
+        ).assign(rank=file.stem.removeprefix("profile_rank"))
+        for file in files
+    ]
+    rows = pd.concat(tables, ignore_index=True)
+    if rows.empty:
+        raise SystemExit(f"no finished scopes in {folder}")
+    return rows
 
 
 def format_seconds(seconds: float) -> str:
     """A time with a readable unit, e.g. `2.9 ms`."""
-    for unit, size in (("s", 1), ("ms", 1e-3), ("µs", 1e-6)):
-        if seconds >= size:
+    units = (("h", 3600), ("min", 60), ("s", 1), ("ms", 1e-3), ("µs", 1e-6))
+    for unit, size in units:
+        if seconds >= 0.9995 * size:  # rounds to 1 of this unit, not to 1000 of the next
             return f"{seconds / size:.3g} {unit}"
     return f"{seconds / 1e-9:.3g} ns"
+
+
+def format_share(part: float, whole: float) -> str:
+    """`part / whole` in percent; a dash if the scope was too short for the clock."""
+    return f"{part / whole:.0%}" if whole > 0 else "–"
 
 
 def new_figure(
@@ -85,16 +97,18 @@ def new_figure(
     """Empty axes with one row per name, and the exact values in columns beside them."""
     height = TOP + ROW * len(names) + BOTTOM
     left = 0.2 + 0.08 * max(len(name) for name in names)
-    plot_width = WIDTH - left - COLUMN * len(columns) - 0.1
-    figure = plt.figure(figsize=(WIDTH, height))
+    around = left + COLUMN * len(columns) + 0.1
+    width = max(WIDTH, around + MIN_PLOT)
+    plot_width = width - around
+    figure = plt.figure(figsize=(width, height))
     axes = figure.add_axes(
-        (left / WIDTH, BOTTOM / height, plot_width / WIDTH, ROW * len(names) / height)
+        (left / width, BOTTOM / height, plot_width / width, ROW * len(names) / height)
     )
     axes.set_ylim(len(names) - 0.5, -0.5)
-    axes.set_yticks(range(len(names)), names, ha="left", va="center")
+    axes.set_yticks(range(len(names)), names, ha="left", va="center", parse_math=False)
     axes.tick_params(axis="y", length=0, pad=72 * (left - 0.1))
-    figure.text(0.1 / WIDTH, 1 - 0.25 / height, title, size=12, weight="bold")
-    figure.text(0.1 / WIDTH, 1 - 0.48 / height, subtitle)
+    figure.text(0.1 / width, 1 - 0.25 / height, title, size=12, weight="bold")
+    figure.text(0.1 / width, 1 - 0.48 / height, subtitle)
 
     for number, (header, values) in enumerate(columns.items(), start=1):
         x = 1 + number * COLUMN / plot_width
@@ -177,7 +191,10 @@ def plot_nesting(rows: pd.DataFrame) -> Axes:
         "Total time of each scope, summed over all threads; indented below its parent",
         {
             "total": [format_seconds(time) for time in times["total_s"]],
-            "own work": [f"{x:.0%}" for x in times["self_s"] / times["total_s"]],
+            "own work": [
+                format_share(own, total)
+                for own, total in zip(times["self_s"], times["total_s"], strict=True)
+            ],
         },
     )
     y = range(len(times))
@@ -194,7 +211,8 @@ def plot_nesting(rows: pd.DataFrame) -> Axes:
 def plot_balance(rows: pd.DataFrame) -> Axes | None:
     """Self time of each thread over the mean of its scope; None without parallel work."""
     groups = rows.groupby("scope")["self_s"]
-    shared = rows[groups.transform("count") > 1]
+    # A scope too short for the clock has mean 0, so no ratio to it.
+    shared = rows[(groups.transform("count") > 1) & (groups.transform("sum") > 0)]
     if shared.empty:
         return None
     times = shared.groupby("scope")["self_s"].agg(["count", "mean", "max", "idxmax"])
@@ -227,9 +245,9 @@ def plot_balance(rows: pd.DataFrame) -> Axes | None:
         label="slowest thread",
     )
     add_key(axes)
-    # Symmetric around 1, and never so narrow that timing noise looks like imbalance.
+    # Symmetric around 1 down to 0, and never so narrow that noise looks like imbalance.
     reach = max(0.25, 1.1 * (ratio - 1).abs().max())
-    axes.set_xlim(1 - reach, 1 + reach)
+    axes.set_xlim(max(0, 1 - reach), 1 + reach)
     axes.set_xlabel("self time / mean of the scope")
     return axes
 
@@ -258,11 +276,12 @@ def plot_run_times(rows: pd.DataFrame) -> Axes:
             ],
         },
     )
-    left = min(runs["average"].min(), SHORT_RUN_S) / 5
-    right = 3 * (runs["average"] + runs["stddev"]).max()
+    # A log axis has no 0: scopes too short for the clock get no point.
+    left = min(SHORT_RUN_S, runs["average"].where(runs["average"] > 0).min()) / 5
+    right = 3 * max(SHORT_RUN_S, (runs["average"] + runs["stddev"]).max())
     colors = np.where(runs["average"] < SHORT_RUN_S, COPPER, TEAL)
     y = range(len(runs))
-    # A log axis has no 0: a spread wider than the mean runs to the edge of the plot.
+    # For the same reason, a spread wider than the mean runs to the edge of the plot.
     low = (runs["average"] - runs["stddev"]).clip(lower=left)
     axes.hlines(y, low, runs["average"] + runs["stddev"], color=colors, lw=1)
     axes.scatter(runs["average"], y, s=30, color=colors, zorder=3)
@@ -291,17 +310,20 @@ def main() -> None:
     rows = read_run(folder)
 
     sns.set_theme(style="white", rc=STYLE)
-    output = FIGURES / folder.name
-    output.mkdir(parents=True, exist_ok=True)
+    output = folder / "figures"
+    output.mkdir(exist_ok=True)
     for name, plot in (
         ("breakdown", plot_breakdown),
         ("nesting", plot_nesting),
         ("balance", plot_balance),
         ("run_times", plot_run_times),
     ):
+        file = output / f"{name}.svg"
         axes = plot(rows)
-        if axes is not None:
-            axes.figure.savefig(output / f"{name}.svg")
+        if axes is None:
+            file.unlink(missing_ok=True)  # of an earlier drawing
+        else:
+            axes.figure.savefig(file)
     print(f"figures written to {output}")
 
 
