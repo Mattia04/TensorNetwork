@@ -64,8 +64,8 @@ With profiling off the macro is empty, leaving zero overhead. The profiler itsel
   its full path. A folder that cannot be written to, or already has a profile, fails before the run. Under
   MPI all ranks use the same folder; `tn::profile::set_rank` sets the rank.
 - Columns: `thread,scope,parents,count,total_s,self_s,mean_s,stddev_s`; `parents` are separated by `;`,
-  `stddev_s` is the sample standard deviation. Rank 0 also prints the ten scopes with the most self time
-  to stderr.
+  `stddev_s` is the sample standard deviation. Rank 0 also prints the ten scopes with the most self time,
+  summed over its threads, to stderr.
 
 ### Figures
 

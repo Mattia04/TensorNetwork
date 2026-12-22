@@ -295,7 +295,8 @@ namespace tn::profile
 			void write_file()
 			{
 				// A run that timed nothing (e.g. --help, or a failed start) leaves no file and no folder.
-				if (threads_.empty())
+				const std::vector<Row> all = rows();
+				if (all.empty())
 				{
 					return;
 				}
@@ -309,20 +310,36 @@ namespace tn::profile
 					return;
 				}
 				write_csv(out);
+				out.close(); // flushes, so a full disk shows up here
+				if (!out)
+				{
+					std::println(stderr, "profile: writing {} failed, the file is incomplete", file.string());
+					return;
+				}
 
 				if (rank_ != 0)
 				{
 					return;
 				}
-				std::vector<Row> top = rows();
+				std::vector<Row> top; // one row per scope, summed over threads
+				for (const Row& row : all)
+				{
+					const auto found = std::ranges::find(top, row.scope, &Row::scope);
+					if (found == top.end())
+					{
+						top.push_back(row);
+						continue;
+					}
+					found->count += row.count;
+					found->self_s += row.self_s;
+				}
 				std::ranges::sort(top, std::ranges::greater{}, &Row::self_s);
 				constexpr std::size_t shown = 10; // a quick look; the CSV has every scope
-				std::println(stderr, "profile written to {}\n{:>12} {:>10} {:>7}  scope", file.string(),
-				             "self [s]", "count", "thread");
+				std::println(stderr, "profile written to {}\n{:>12} {:>10}  scope", file.string(), "self [s]",
+				             "count");
 				for (const Row& row : top | std::views::take(shown))
 				{
-					std::println(stderr, "{:>12.6f} {:>10} {:>7}  {}", row.self_s, row.count, row.thread,
-					             row.scope);
+					std::println(stderr, "{:>12.6f} {:>10}  {}", row.self_s, row.count, row.scope);
 				}
 			}
 
