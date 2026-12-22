@@ -63,7 +63,24 @@ With profiling off the macro is empty, leaving zero overhead. The profiler itsel
 - Columns: `thread,scope,parents,count,total_s,self_s,mean_s,stddev_s`; `parents` are separated by `;`,
   `stddev_s` is the sample standard deviation. Rank 0 also prints the ten scopes with the most self time
   to stderr.
-- `analysis/plot_profile.py <csv>` draws some figures for profiling in `analysis/figures/profiles/<date>_<time>`.
+
+### Figures
+
+`analysis/plot_profile.py [folder]` reads every rank's CSV in the folder of one run (default: the newest in
+`profiles/`) and writes these SVGs to `analysis/figures/profiles/<folder name>/`:
+
+| File | Shows, per scope |
+|---|---|
+| `breakdown.svg` | self time summed over threads, and its share; the longest scopes that together reach 80% are highlighted |
+| `nesting.svg` | total time summed over threads, split into own work and nested scopes, as a call tree |
+| `balance.svg` | self time of each thread divided by the scope's mean, the slowest thread, and max / mean (1 is perfect balance); only scopes that several threads ran |
+| `run_times.svg` | mean and standard deviation of one run, on a log scale; runs under 4.5 µs, where the timer costs more than 1%, are marked |
+
+- A scope that waits for other threads counts the wait as its own work.
+- `balance.svg` shows that a thread is slower, not why: more work and a slower core look the same. Threads
+  that never ran a scope are not in its mean, and imbalances in opposite directions at different moments
+  cancel out.
+- A scope with several parents is drawn once, under the first one in the CSV, with its time from all of them.
 
 ## Program
 

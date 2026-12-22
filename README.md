@@ -33,7 +33,13 @@ cmake --preset simulation && cmake --build --preset simulation
 
 Builds go to `build/<preset>/`.
 
-Profiles go to `profiles/`. Details in [docs/design.md](docs/design.md).
+Profiles go to `profiles/`. To draw the newest one in `analysis/figures/profiles/`:
+
+```shell
+uv run --project analysis python analysis/plot_profile.py
+```
+
+Details in [docs/design.md](docs/design.md).
 
 ## Repository layout
 
@@ -45,7 +51,8 @@ Profiles go to `profiles/`. Details in [docs/design.md](docs/design.md).
 │   └── main.cpp         the program
 ├── tests/               doctest tests
 ├── analysis/            Python environment: plots, checks, style tools
-│   ├── pyproject.toml   Python version, tool dependencies, ruff rules
+│   ├── plot_profile.py  draws the figures of one profile
+│   ├── pyproject.toml   Python version, dependencies, ruff rules
 │   └── uv.lock          exact versions of every dependency
 ├── docs/
 │   └── design.md        builds, components, coding style
